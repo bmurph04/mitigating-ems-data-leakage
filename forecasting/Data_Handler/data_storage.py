@@ -397,6 +397,7 @@ def __init_data_storage(
     features_csv: str,
     shorten_one_hot: bool = True,
     data_types: Optional[List[DataType]] = None,
+    train_fraction: Optional[float] = None,
 ) -> DataStorage:
     """Generates data basis from different sources (event cube, call cube etc.)
     and stores data in DataStorage instance, if wanted.
@@ -466,6 +467,7 @@ def __init_data_storage(
         calldata,
         filter_dict,
         shorten_one_hot,
+        train_fraction=train_fraction,
     )
 
     return data_storage
@@ -486,6 +488,8 @@ def get_data_storage(
     features_csv: str,
     shorten_one_hot: bool,
     data_types: List[DataType],
+    train_fraction: Optional[float] = None,
+    force_rebuild: bool = False,
 ) -> DataStorage:
     """Loads DataStorage instance, or creates (and saves) a new instance
 
@@ -527,7 +531,11 @@ def get_data_storage(
     data_storage: DataStorage
         DataStorage instance with saved data for provided models
     """
-    if load_data_storage_path is not None and os.path.exists(load_data_storage_path):
+    if (
+        not force_rebuild
+        and load_data_storage_path is not None
+        and os.path.exists(load_data_storage_path)
+    ):
         data_storage = __load_data_storage(load_data_storage_path)
 
     else:
@@ -544,6 +552,7 @@ def get_data_storage(
             features_csv,
             shorten_one_hot,
             data_types,
+            train_fraction=train_fraction,
         )
 
     if save_data_storage_path:

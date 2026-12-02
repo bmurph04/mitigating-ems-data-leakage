@@ -61,7 +61,7 @@ class HolidayHandler:
 
         school_hol_list = []
         for d in time_intervals_df["Date"]:
-            count = school_holidays_seattle_df[
+            matches = school_holidays_seattle_df[
                 (
                     school_holidays_seattle_df[SCHOOL_HOLIDAY_LABEL_FROM_DATE]
                     - timedelta(days=1)
@@ -72,11 +72,8 @@ class HolidayHandler:
                     + timedelta(days=1)
                     > d
                 )
-            ].count()
-            if len(count) > 0:
-                school_hol_list.append(1)
-            else:
-                school_hol_list.append(0)
+            ]
+            school_hol_list.append(1 if not matches.empty else 0)
 
         time_intervals_df["School_Holidays"] = school_hol_list
 

@@ -27,8 +27,12 @@ COLUMN_LABELS_MAP = {
 
 
 class WeatherHandler:
-    def __init__(self, time_intervals: List[pd.Interval]):
-
+    def __init__(
+        self,
+        time_intervals: List[pd.Interval],
+        train_fraction: float | None = None,
+    ):
+        self.__train_fraction = train_fraction
         self.__weather_data = self.__generate_weather_data(time_intervals)
 
     def get_weather_data(self) -> pd.DataFrame:
@@ -71,12 +75,14 @@ class WeatherHandler:
             time_intervals_df, weather_seattle_df, how="left", on="Date"
         )
 
-        weather_data = self.__preprocess_weather_data_seattle(weather_data)
+        weather_data = self.__preprocess_weather_data_seattle(
+            weather_data, train_fraction=self.__train_fraction
+        )
 
         return weather_data
 
     def __preprocess_weather_data_seattle(
-        self, weather_data: pd.DataFrame
+        self, weather_data: pd.DataFrame, train_fraction: float | None = None
     ) -> pd.DataFrame:
         """Transforms weather data such that weather data is in range [0,1]
 
@@ -110,10 +116,14 @@ class WeatherHandler:
             "TOTAL_PRECIPITATION_INTENSITY",
         ]
 
-        for f in weather_features:
+        n_fit = len(weather_data)
+        if train_fraction is not None and 0.0 < train_fraction < 1.0:
+            n_fit = max(1, int(len(weather_data) * train_fraction))
 
-            min_f = min(weather_data[f])
-            range_f = max(weather_data[f]) - min_f
+        for f in weather_features:
+            fit_slice = weather_data[f].iloc[:n_fit]
+            min_f = fit_slice.min()
+            range_f = max(fit_slice.max() - min_f, 1e-8)
             weather_data[f] = (weather_data[f] - min_f) / range_f
 
         return weather_data

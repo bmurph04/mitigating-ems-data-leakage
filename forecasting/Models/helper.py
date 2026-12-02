@@ -2,7 +2,7 @@ from typing import Any, List, Optional, Union
 
 import numpy as np
 import keras
-from keras.layers import ELU, LeakyReLU, ReLU
+from keras.layers import ELU, LeakyReLU, ReLU, Activation
 from keras.losses import Loss, MeanSquaredError as MSE_Loss  # keras 3 renames
 from keras.metrics import MeanSquaredError, RootMeanSquaredError
 from keras.optimizers import SGD, Adam  # no more .legacy submodule
@@ -19,7 +19,9 @@ def get_activation(name: str) -> Optional[Union[LeakyReLU, ReLU, ELU]]:
     activation: Optional[Union[LeakyReLU, ReLU, ELU]]
         corresponding Activation
     """
-
+    if name == "softplus":
+        return Activation("softplus")
+    
     if name == "leakyrelu":
         return LeakyReLU()
     if name == "relu":
@@ -46,7 +48,7 @@ def get_optimizer(name: str, learning_rate: float) -> Union[SGD, Adam]:
     if name == "SGD":
         return SGD(learning_rate=learning_rate)
     if name == "Adam":
-        return Adam(learning_rate=learning_rate)
+        return Adam(learning_rate=learning_rate, clipnorm=1.0)
     raise ValueError(name, ": no valid loss function name")
 
 
@@ -70,6 +72,30 @@ def get_loss_function(name: str) -> MSE_Loss:
 
     raise ValueError(name, ": no valid loss function name")
 
+class MaskedMSE(Loss):
+    def __init__(self, mask, name="masked_mse"):
+        super().__init__(name=name)
+        # mask shape: (nr_rows, nr_cols)
+        self.mask = ops.convert_to_tensor(mask, dtype="float32")
+
+    def call(self, y_true, y_pred):
+        sq_err = ops.square(y_true - y_pred) * self.mask
+        # Average only over the active training cells
+        return ops.sum(sq_err) / (ops.sum(self.mask) * ops.cast(ops.shape(y_true)[0], "float32") + 1e-8)
+
+
+class MaskedWAPE(Loss):
+    def __init__(self, mask, epsilon=1.0, name="masked_wape"):
+        super().__init__(name=name)
+        self.mask = ops.convert_to_tensor(mask, dtype="float32")
+        self.epsilon = epsilon
+
+    def call(self, y_true, y_pred):
+        # Broadcast mask over batch dimension
+        abs_err = ops.abs(y_true - y_pred) * self.mask
+        abs_actual = ops.abs(y_true) * self.mask
+        # Compute Weighted Absolute Percentage Error across training cells
+        return ops.sum(abs_err) / (ops.sum(abs_actual) + self.epsilon)
 
 class CustomMSE(Loss):
     def __init__(self):

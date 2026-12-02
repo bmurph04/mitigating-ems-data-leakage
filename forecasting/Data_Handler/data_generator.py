@@ -99,6 +99,7 @@ def add_feature_data_to_data_storage(
     calldata: str,
     filter_dict: Dict[str, List[str]],
     shorten_one_hot: bool = True,
+    train_fraction: Optional[float] = None,
 ):
     """
     Generates data given in feature settings (read from <features_csv>)
@@ -150,7 +151,7 @@ def add_feature_data_to_data_storage(
         time_intervals, latitude_intervals, longitude_intervals, nrRows, nrCols
     ).get_event_cube()
     holiday_data = HolidayHandler(time_intervals).get_holiday_data()
-    weather_data = WeatherHandler(time_intervals).get_weather_data()
+    weather_data = WeatherHandler(time_intervals, train_fraction=train_fraction).get_weather_data()
 
     if data_types is None:
         data_types = list(DataType)
@@ -164,7 +165,11 @@ def add_feature_data_to_data_storage(
                 X, y, value_set = generate_Xy_calls(
                     total_look_back, time_intervals, heatmap_cube, data_type
                 )
-                max_calls = np.max(X)
+                if train_fraction is not None and 0.0 < train_fraction < 1.0:
+                    n_fit = max(1, int(len(X) * train_fraction))
+                    max_calls = max(float(np.max(X[:n_fit])), 1e-8)
+                else:
+                    max_calls = max(float(np.max(X)), 1e-8)
                 data_storage.X_dict[data_type][feature_w_time] = (
                     X / max_calls
                 )  # calls scaled between [0,1]

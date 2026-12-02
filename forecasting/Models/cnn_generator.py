@@ -254,6 +254,7 @@ def run_CNN(
     y_train: Optional[np.ndarray] = None,
     X_test: Optional[List[np.ndarray]] = None,
     y_test: Optional[np.ndarray] = None,
+    custom_loss: Optional[Any] = None,
     output_path: str = "./Results",
 ):
 
@@ -303,7 +304,8 @@ def run_CNN(
     # tf.keras.utils.plot_model(model)
 
     # Compile and fit model
-    model.compile(loss=cnn.loss_function, optimizer=cnn.optimizer, metrics=cnn.metrics)
+    loss_fn = custom_loss if custom_loss is not None else cnn.loss_function
+    model.compile(loss=loss_fn, optimizer=cnn.optimizer, metrics=cnn.metrics)
 
     X_train = [np.asarray(x, dtype=np.float32) for x in X_train]
     X_test = [np.asarray(x, dtype=np.float32) for x in X_test]
@@ -343,4 +345,5 @@ def run_CNN(
         score[1], settings, model, X_train, y_train, X_test, y_test, features_dict
     )
 
-    return score[1]
+    return model, score, X_train, y_train, X_test, y_test
+    # return score[1]

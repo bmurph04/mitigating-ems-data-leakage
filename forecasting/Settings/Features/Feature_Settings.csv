@@ -36,4 +36,4 @@ Min_Pressure_Hg;History;1,1,6,1;0;3D;1;1;Weather
 Total_Precipitation_intensity;History;1,1,6,1;0;3D;1;1;Weather
 Public_Holidays;Prediction;1;0;1D;0;1;Holiday
 School_Holidays;Prediction;1;0;1D;0;1;Holiday
-Events;Prediction;;0;2D;0;1;Events
+Events;Prediction;;0;2D;0;0;Events
